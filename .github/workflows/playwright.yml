@@ -1,0 +1,182 @@
+name: Playwright Test Suite
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run tests daily at 2 AM UTC
+    - cron: '0 2 * * *'
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install ${{ matrix.browser }}
+      
+      - name: Create .env file
+        run: |
+          cp .env.example .env
+          # Update credentials if needed for CI
+          sed -i 's/USERNAME=.*/USERNAME=${{ secrets.TEST_USERNAME }}/g' .env
+          sed -i 's/PASSWORD=.*/PASSWORD=${{ secrets.TEST_PASSWORD }}/g' .env
+          sed -i 's/API_TOKEN=.*/API_TOKEN=${{ secrets.API_TOKEN }}/g' .env
+      
+      - name: Run Playwright tests (${{ matrix.browser }})
+        run: npx playwright test --project=${{ matrix.browser }}
+        env:
+          CI: true
+      
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 30
+      
+      - name: Upload test videos
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: test-videos-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 7
+      
+      - name: Comment PR with test results
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const testResults = JSON.parse(fs.readFileSync('test-results.json', 'utf8'));
+            const browser = '${{ matrix.browser }}';
+            const passed = testResults.stats.expected;
+            const failed = testResults.stats.unexpected;
+            const skipped = testResults.stats.skipped;
+            
+            const comment = `## Playwright Test Results - ${browser}
+            
+            ✅ Passed: ${passed}
+            ❌ Failed: ${failed}
+            ⊘ Skipped: ${skipped}
+            
+            **Total**: ${passed + failed + skipped} tests`;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  smoke-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+      
+      - name: Create .env file
+        run: |
+          cp .env.example .env
+          sed -i 's/USERNAME=.*/USERNAME=${{ secrets.TEST_USERNAME }}/g' .env
+          sed -i 's/PASSWORD=.*/PASSWORD=${{ secrets.TEST_PASSWORD }}/g' .env
+      
+      - name: Run smoke tests
+        run: npm run test:smoke
+        env:
+          CI: true
+      
+      - name: Upload smoke test report
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: smoke-test-report
+          path: playwright-report/
+          retention-days: 30
+
+  api-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Create .env file
+        run: |
+          cp .env.example .env
+          sed -i 's/API_TOKEN=.*/API_TOKEN=${{ secrets.API_TOKEN }}/g' .env
+      
+      - name: Run API tests
+        run: npm run test:api
+        env:
+          CI: true
+      
+      - name: Upload API test report
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: api-test-report
+          path: playwright-report/
+          retention-days: 30
+
+  test-report:
+    name: Publish Test Report
+    needs: [test]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+      - name: Download all test reports
+        uses: actions/download-artifact@v3
+        with:
+          path: reports
+      
+      - name: Publish test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: 'reports/**/junit-results.xml'
+          check_name: Playwright Test Results

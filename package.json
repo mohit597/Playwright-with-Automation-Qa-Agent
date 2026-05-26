@@ -1,0 +1,37 @@
+{
+  "name": "inventree-test-automation",
+  "version": "1.0.0",
+  "description": "Comprehensive Playwright test automation suite for InvenTree application",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test tests/ui --headed",
+    "test:api": "playwright test tests/api",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report",
+    "test:smoke": "playwright test --tag @smoke",
+    "test:regression": "playwright test --tag @regression",
+    "codegen": "playwright codegen https://demo.inventree.org/",
+    "lint": "eslint . --ext .js",
+    "format": "prettier --write ."
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "inventree",
+    "automation"
+  ],
+  "author": "QA Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.1",
+    "@types/node": "^20.10.0",
+    "eslint": "^8.55.0",
+    "prettier": "^3.1.0",
+    "dotenv": "^16.3.1"
+  },
+  "dependencies": {
+    "axios": "^1.6.2"
+  }
+}

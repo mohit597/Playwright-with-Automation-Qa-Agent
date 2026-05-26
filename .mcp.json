@@ -1,0 +1,589 @@
+{
+  "mcpVersion": "1.0",
+  "name": "InvenTree Playwright Test MCP",
+  "version": "1.0.0",
+  "description": "Model Context Protocol configuration for Playwright test automation with AQA agent integration",
+  "author": "QA Team",
+  "timestamp": "2026-04-14",
+  
+  "capabilities": {
+    "resources": true,
+    "tools": true,
+    "prompts": true,
+    "sampling": false
+  },
+
+  "resources": [
+    {
+      "id": "playwright-config",
+      "name": "Playwright Configuration",
+      "type": "file",
+      "uri": "/playwright.config.js",
+      "description": "Main Playwright test configuration file",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "test-files-ui",
+      "name": "UI Test Files",
+      "type": "directory",
+      "uri": "/tests/ui",
+      "description": "UI test specifications written in Playwright",
+      "pattern": "**/*.spec.js",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "test-files-api",
+      "name": "API Test Files",
+      "type": "directory",
+      "uri": "/tests/api",
+      "description": "API test specifications",
+      "pattern": "**/*.spec.js",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "page-objects",
+      "name": "Page Objects",
+      "type": "directory",
+      "uri": "/tests/ui/pageObjects",
+      "description": "Page Object Model files for UI automation",
+      "pattern": "**/Page.js",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "test-fixtures",
+      "name": "Test Fixtures & Data",
+      "type": "directory",
+      "uri": "/tests/fixtures",
+      "description": "Test data, payloads, and fixtures",
+      "pattern": "**/*.js",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "test-results",
+      "name": "Test Results",
+      "type": "directory",
+      "uri": "/test-results",
+      "description": "Generated test execution reports",
+      "pattern": "**/*.json",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "playwright-report",
+      "name": "Playwright HTML Report",
+      "type": "directory",
+      "uri": "/playwright-report",
+      "description": "Generated HTML test report",
+      "pattern": "**/*.html",
+      "mimeType": "text/html"
+    },
+    {
+      "id": "test-config",
+      "name": "Test Configuration",
+      "type": "file",
+      "uri": "/config/testConfig.js",
+      "description": "Test configuration and constants",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "jest-config",
+      "name": "Jest Configuration",
+      "type": "file",
+      "uri": "/jest.config.js",
+      "description": "Jest test runner configuration (if applicable)",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "utils",
+      "name": "Test Utilities",
+      "type": "directory",
+      "uri": "/utils",
+      "description": "Helper functions and utilities for tests",
+      "pattern": "**/*.js",
+      "mimeType": "text/javascript"
+    }
+  ],
+
+  "tools": [
+    {
+      "id": "playwright-run-tests",
+      "name": "Run Playwright Tests",
+      "description": "Execute Playwright test suite with specified configuration",
+      "parameters": {
+        "type": "object",
+        "required": ["testFile"],
+        "properties": {
+          "testFile": {
+            "type": "string",
+            "description": "Test file or directory to run (e.g., 'tests/ui/login.spec.js' or 'tests/ui')"
+          },
+          "options": {
+            "type": "object",
+            "description": "Playwright execution options",
+            "properties": {
+              "headed": {
+                "type": "boolean",
+                "description": "Run tests in headed mode (show browser)",
+                "default": false
+              },
+              "workers": {
+                "type": "integer",
+                "description": "Number of parallel workers",
+                "default": 1
+              },
+              "project": {
+                "type": "string",
+                "enum": ["chromium", "firefox", "webkit"],
+                "description": "Browser project to use"
+              },
+              "grep": {
+                "type": "string",
+                "description": "Run tests matching regex pattern"
+              },
+              "debug": {
+                "type": "boolean",
+                "description": "Run in debug mode",
+                "default": false
+              },
+              "retries": {
+                "type": "integer",
+                "description": "Number of retries on failure",
+                "default": 0
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "exitCode": { "type": "integer" },
+          "passed": { "type": "integer" },
+          "failed": { "type": "integer" },
+          "skipped": { "type": "integer" },
+          "duration": { "type": "number" },
+          "results": { "type": "array" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-debug-test",
+      "name": "Debug Playwright Test",
+      "description": "Run a single test in debug mode with browser inspector",
+      "parameters": {
+        "type": "object",
+        "required": ["testFile"],
+        "properties": {
+          "testFile": {
+            "type": "string",
+            "description": "Specific test file to debug"
+          },
+          "testName": {
+            "type": "string",
+            "description": "Specific test name (optional - runs all tests in file if not specified)"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-generate-report",
+      "name": "Generate Test Report",
+      "description": "Generate HTML report from test results",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "resultsFile": {
+            "type": "string",
+            "description": "Path to test results JSON file",
+            "default": "test-results.json"
+          },
+          "outputPath": {
+            "type": "string",
+            "description": "Path for HTML report output",
+            "default": "playwright-report/index.html"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "reportPath": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-validate-selectors",
+      "name": "Validate Page Selectors",
+      "description": "Validate all selectors in page objects against live application",
+      "parameters": {
+        "type": "object",
+        "required": ["pageObjectFile"],
+        "properties": {
+          "pageObjectFile": {
+            "type": "string",
+            "description": "Page object file to validate"
+          },
+          "baseUrl": {
+            "type": "string",
+            "description": "Base URL of application to test against",
+            "default": "http://localhost:8000"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "valid": { "type": "integer" },
+          "invalid": { "type": "integer" },
+          "warnings": { "type": "array" },
+          "errors": { "type": "array" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-create-test",
+      "name": "Create New Test File",
+      "description": "Generate a new test file from template with given specifications",
+      "parameters": {
+        "type": "object",
+        "required": ["testName", "testType"],
+        "properties": {
+          "testName": {
+            "type": "string",
+            "description": "Name for the test file (without .spec.js)"
+          },
+          "testType": {
+            "type": "string",
+            "enum": ["ui", "api"],
+            "description": "Type of test to create"
+          },
+          "pageObject": {
+            "type": "string",
+            "description": "Page object to use (for UI tests)"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Test scenario names to include"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": { "type": "string" },
+          "created": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-create-page-object",
+      "name": "Create Page Object",
+      "description": "Generate a new page object model from HTML or specification",
+      "parameters": {
+        "type": "object",
+        "required": ["pageName"],
+        "properties": {
+          "pageName": {
+            "type": "string",
+            "description": "Name for the page object class"
+          },
+          "htmlFile": {
+            "type": "string",
+            "description": "HTML file to analyze for selectors"
+          },
+          "selectors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "selector": { "type": "string" },
+                "type": { "type": "string" }
+              }
+            },
+            "description": "Manual selector definitions"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "filePath": { "type": "string" },
+          "created": { "type": "boolean" },
+          "selectorsFound": { "type": "integer" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-analyze-failures",
+      "name": "Analyze Test Failures",
+      "description": "Analyze failed tests and provide troubleshooting recommendations",
+      "parameters": {
+        "type": "object",
+        "required": ["resultsFile"],
+        "properties": {
+          "resultsFile": {
+            "type": "string",
+            "description": "Path to test results JSON file"
+          },
+          "includeTraces": {
+            "type": "boolean",
+            "description": "Include trace analysis",
+            "default": true
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "failedTests": { "type": "array" },
+          "commonIssues": { "type": "array" },
+          "recommendations": { "type": "array" }
+        }
+      }
+    },
+
+    {
+      "id": "playwright-update-config",
+      "name": "Update Playwright Config",
+      "description": "Update playwright.config.js with new settings",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string",
+            "description": "Base URL for tests"
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "Test timeout in milliseconds"
+          },
+          "retries": {
+            "type": "integer",
+            "description": "Retry count for flaky tests"
+          },
+          "workers": {
+            "type": "integer",
+            "description": "Number of parallel workers"
+          },
+          "headless": {
+            "type": "boolean",
+            "description": "Run in headless mode"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  ],
+
+  "prompts": [
+    {
+      "id": "run-all-tests",
+      "name": "Run All Tests",
+      "description": "Execute the complete test suite",
+      "arguments": []
+    },
+    {
+      "id": "run-smoke-tests",
+      "name": "Run Smoke Tests",
+      "description": "Execute only @smoke tagged tests",
+      "arguments": [
+        {
+          "name": "grep",
+          "type": "string",
+          "default": "@smoke"
+        }
+      ]
+    },
+    {
+      "id": "run-regression-tests",
+      "name": "Run Regression Tests",
+      "description": "Execute @regression tagged tests",
+      "arguments": [
+        {
+          "name": "grep",
+          "type": "string",
+          "default": "@regression"
+        }
+      ]
+    },
+    {
+      "id": "run-critical-tests",
+      "name": "Run Critical Tests",
+      "description": "Execute @critical priority tests only",
+      "arguments": [
+        {
+          "name": "grep",
+          "type": "string",
+          "default": "@critical"
+        }
+      ]
+    },
+    {
+      "id": "generate-test-from-requirements",
+      "name": "Generate Test from Requirements",
+      "description": "Generate new tests from JIRA/requirements using AQA agent",
+      "arguments": [
+        {
+          "name": "requirements",
+          "type": "string",
+          "description": "Test requirements or JIRA ticket"
+        },
+        {
+          "name": "testType",
+          "type": "string",
+          "enum": ["UI", "API", "Hybrid"],
+          "default": "UI"
+        }
+      ]
+    },
+    {
+      "id": "validate-page-objects",
+      "name": "Validate Page Objects",
+      "description": "Validate all page objects against current application",
+      "arguments": [
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "default": "http://localhost:8000"
+        }
+      ]
+    }
+  ],
+
+  "integrations": {
+    "aqa-agent": {
+      "enabled": true,
+      "agentFile": ".github/agents/aqa-master.agent.md",
+      "instructionFiles": [
+        ".github/instructions/class-responsibility-rules.instructions.md",
+        ".github/instructions/code-reusability-scanner.instructions.md",
+        ".github/instructions/html-element-identification.instructions.md",
+        ".github/instructions/input-detection.instructions.md",
+        ".github/instructions/test-consolidation.instructions.md",
+        ".github/instructions/test-script-creator.instructions.md",
+        ".github/instructions/test-step-creator.instructions.md",
+        ".github/instructions/page-object-creator.instructions.md",
+        ".github/instructions/scenario-generator.instructions.md"
+      ],
+      "description": "Integrates with AQA Master Agent for automated test generation"
+    },
+    "github-actions": {
+      "enabled": true,
+      "workflowFile": ".github/workflows/test.yml",
+      "description": "CI/CD integration for automated testing"
+    }
+  },
+
+  "environmentVariables": {
+    "PLAYWRIGHT_RECORD": {
+      "description": "Record test interactions for debugging",
+      "default": "false"
+    },
+    "PLAYWRIGHT_HEADED": {
+      "description": "Run tests in headed mode",
+      "default": "false"
+    },
+    "PLAYWRIGHT_SCREENSHOT": {
+      "description": "Capture screenshots on failure",
+      "default": "true"
+    },
+    "PLAYWRIGHT_VIDEO": {
+      "description": "Record videos of tests",
+      "default": "false"
+    },
+    "API_BASE_URL": {
+      "description": "Base URL for API tests",
+      "default": "http://localhost:3000/api"
+    },
+    "TEST_USER": {
+      "description": "Test user email",
+      "default": "testuser@example.com"
+    },
+    "TEST_PASSWORD": {
+      "description": "Test user password",
+      "sensitive": true
+    },
+    "CI": {
+      "description": "Running in CI/CD environment",
+      "default": "false"
+    }
+  },
+
+  "commands": {
+    "test:ui": {
+      "command": "npx playwright test tests/ui",
+      "description": "Run all UI tests"
+    },
+    "test:api": {
+      "command": "npx playwright test tests/api",
+      "description": "Run all API tests"
+    },
+    "test:smoke": {
+      "command": "npx playwright test --grep @smoke",
+      "description": "Run smoke tests only"
+    },
+    "test:regression": {
+      "command": "npx playwright test --grep @regression",
+      "description": "Run regression tests"
+    },
+    "test:critical": {
+      "command": "npx playwright test --grep @critical",
+      "description": "Run critical tests"
+    },
+    "test:debug": {
+      "command": "npx playwright test --debug",
+      "description": "Run tests in debug mode"
+    },
+    "test:headed": {
+      "command": "npx playwright test --headed",
+      "description": "Run tests in headed mode"
+    },
+    "test:report": {
+      "command": "npx playwright show-report",
+      "description": "Show HTML test report"
+    },
+    "test:trace": {
+      "command": "npx playwright show-trace",
+      "description": "Show test traces for debugging"
+    },
+    "validate:selectors": {
+      "command": "node scripts/validateSelectors.js",
+      "description": "Validate all page object selectors"
+    },
+    "generate:test": {
+      "command": "node scripts/generateTest.js",
+      "description": "Generate new test from requirements"
+    }
+  },
+
+  "metadata": {
+    "projectName": "InvenTree",
+    "testFramework": "Playwright",
+    "supportedBrowsers": ["chromium", "firefox", "webkit"],
+    "testLanguage": "JavaScript",
+    "tags": ["automation", "playwright", "aqa", "mcp"],
+    "keywords": ["test-automation", "playwright", "qa", "agent-based"]
+  }
+}
